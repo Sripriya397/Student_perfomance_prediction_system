@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AcadeAI — Student Performance Prediction System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#07090f;--bg2:#0c1020;--bg3:#111827;
+  --card:#131c30;--card2:#192038;--card3:#1e2845;
+  --border:rgba(96,165,250,0.12);--border2:rgba(96,165,250,0.22);--border3:rgba(96,165,250,0.35);
+  --blue:#3b82f6;--blue2:#60a5fa;--blue3:#93c5fd;
+  --cyan:#22d3ee;--teal:#2dd4bf;
+  --green:#4ade80;--green2:#86efac;
+  --amber:#fbbf24;--amber2:#fcd34d;
+  --red:#f87171;--red2:#fca5a5;
+  --purple:#a78bfa;--pink:#f472b6;
+  --text:#f1f5f9;--text2:#94a3b8;--text3:#475569;
+  --radius:16px;--radius2:12px;--radius3:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* PAGES */
+.page{display:none;min-height:100vh;flex-direction:column;}
+.page.active{display:flex;}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(59,130,246,0.3);}50%{box-shadow:0 0 40px rgba(59,130,246,0.6);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.6;}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-16px);}to{opacity:1;transform:translateX(0);}}
+@keyframes ripple{0%{transform:scale(0);opacity:1;}100%{transform:scale(4);opacity:0;}}
+@keyframes scanline{0%{top:-100%;}100%{top:200%;}}
+
+.anim{animation:fadeUp 0.5s ease forwards;}
+.anim-d1{animation-delay:0.05s;opacity:0;}
+.anim-d2{animation-delay:0.1s;opacity:0;}
+.anim-d3{animation-delay:0.15s;opacity:0;}
+.anim-d4{animation-delay:0.2s;opacity:0;}
+.anim-d5{animation-delay:0.25s;opacity:0;}
+
+/* GLOBAL COMPONENTS */
+.btn{padding:11px 26px;border-radius:50px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;transition:all 0.25s;display:inline-flex;align-items:center;gap:8px;position:relative;overflow:hidden;letter-spacing:0.01em;}
+.btn::after{content:'';position:absolute;top:50%;left:50%;width:0;height:0;background:rgba(255,255,255,0.15);border-radius:50%;transform:translate(-50%,-50%);transition:width 0.4s,height 0.4s,opacity 0.4s;}
+.btn:active::after{width:200px;height:200px;opacity:0;}
+.btn-primary{background:linear-gradient(135deg,#3b82f6,#06b6d4);color:#fff;box-shadow:0 4px 24px rgba(59,130,246,0.35);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(59,130,246,0.5);}
+.btn-secondary{background:transparent;color:var(--blue2);border:1px solid var(--border2);}
+.btn-secondary:hover{background:var(--card2);border-color:var(--border3);transform:translateY(-2px);}
+.btn-danger{background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;box-shadow:0 4px 20px rgba(239,68,68,0.3);}
+.btn-success{background:linear-gradient(135deg,#10b981,#06b6d4);color:#fff;}
+.btn-sm{padding:7px 16px;font-size:12px;}
+.btn-xs{padding:5px 12px;font-size:11px;}
+.btn-block{width:100%;justify-content:center;padding:14px;}
+
+.input{width:100%;padding:12px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius3);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;transition:all 0.25s;outline:none;}
+.input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,0.12);}
+.input::placeholder{color:var(--text3);}
+select.input option{background:var(--bg3);}
+
+.label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;}
+.fg{margin-bottom:16px;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:540px){.frow{grid-template-columns:1fr;}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;transition:border-color 0.25s;}
+.card:hover{border-color:var(--border2);}
+.card-sm{padding:16px;}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:50px;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;}
+.badge-green{background:rgba(74,222,128,0.12);color:var(--green);border:1px solid rgba(74,222,128,0.2);}
+.badge-amber{background:rgba(251,191,36,0.12);color:var(--amber);border:1px solid rgba(251,191,36,0.2);}
+.badge-red{background:rgba(248,113,113,0.12);color:var(--red);border:1px solid rgba(248,113,113,0.2);}
+.badge-blue{background:rgba(96,165,250,0.12);color:var(--blue2);border:1px solid rgba(96,165,250,0.2);}
+.badge-purple{background:rgba(167,139,250,0.12);color:var(--purple);border:1px solid rgba(167,139,250,0.2);}
+.badge-cyan{background:rgba(34,211,238,0.12);color:var(--cyan);border:1px solid rgba(34,211,238,0.2);}
+
+.alert{padding:12px 16px;border-radius:var(--radius3);display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;font-size:13px;line-height:1.5;}
+.alert-info{background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);color:var(--blue3);}
+.alert-warn{background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.2);color:var(--amber2);}
+.alert-danger{background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);color:var(--red2);}
+.alert-success{background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.2);color:var(--green2);}
+
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+
+/* NAVBAR */
+.navbar{background:rgba(7,9,15,0.85);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:62px;position:sticky;top:0;z-index:200;flex-shrink:0;}
+.nav-logo{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;background:linear-gradient(135deg,#60a5fa,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;cursor:pointer;white-space:nowrap;}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap;}
+.nav-link{padding:7px 14px;border-radius:50px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all 0.2s;border:none;background:transparent;font-family:'DM Sans',sans-serif;white-space:nowrap;}
+.nav-link:hover{color:var(--text);background:var(--card2);}
+.nav-link.active{color:var(--blue2);background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.15);}
+.nav-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex-shrink:0;}
+.avatar-blue{background:linear-gradient(135deg,#3b82f6,#06b6d4);}
+.avatar-purple{background:linear-gradient(135deg,#8b5cf6,#ec4899);}
+.avatar-green{background:linear-gradient(135deg,#10b981,#06b6d4);}
+
+/* RANGE SLIDER */
+.range-wrap{display:flex;align-items:center;gap:10px;}
+.range-wrap input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--card2);border-radius:2px;outline:none;}
+.range-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#22d3ee);cursor:pointer;border:2px solid var(--bg);box-shadow:0 2px 8px rgba(59,130,246,0.4);}
+.range-val{min-width:38px;text-align:right;font-weight:700;font-size:15px;color:var(--blue2);font-family:'Syne',sans-serif;}
+
+/* PROGRESS BAR */
+.pbar{height:6px;background:var(--card2);border-radius:3px;overflow:hidden;min-width:80px;}
+.pfill{height:100%;border-radius:3px;transition:width 0.8s ease;}
+
+/* STAT CARD */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius2);padding:18px 20px;display:flex;align-items:center;gap:14px;transition:all 0.25s;}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.stat-ico{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.stat-ico-blue{background:rgba(59,130,246,0.12);}
+.stat-ico-green{background:rgba(74,222,128,0.12);}
+.stat-ico-amber{background:rgba(251,191,36,0.12);}
+.stat-ico-purple{background:rgba(167,139,250,0.12);}
+.stat-ico-cyan{background:rgba(34,211,238,0.12);}
+.stat-ico-red{background:rgba(248,113,113,0.12);}
+.stat-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;line-height:1;}
+.stat-lbl{font-size:12px;color:var(--text2);margin-top:4px;}
+
+/* QUICK BUTTON */
+.qbtn{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px 18px;cursor:pointer;transition:all 0.25s;display:flex;align-items:center;gap:14px;font-family:'DM Sans',sans-serif;text-align:left;width:100%;}
+.qbtn:hover{border-color:var(--blue);background:rgba(59,130,246,0.06);transform:translateX(4px);}
+.qbtn-ico{font-size:22px;flex-shrink:0;}
+.qbtn h4{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.qbtn p{font-size:12px;color:var(--text3);}
+
+/* PAGE WRAPPER */
+.pw{padding:24px;max-width:1120px;margin:0 auto;width:100%;}
+.ph{padding:26px 28px 0;max-width:1120px;margin:0 auto;width:100%;}
+.ph h1{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;}
+.ph p{font-size:14px;color:var(--text2);margin-top:4px;}
+
+/* CHART CARD */
+.chart-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;padding:24px;max-width:1120px;margin:0 auto;}
+@media(max-width:720px){.chart-grid{grid-template-columns:1fr;}}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+.chart-title{font-size:14px;font-weight:600;margin-bottom:14px;color:var(--text);}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{text-align:left;padding:10px 14px;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);font-weight:600;}
+.tbl td{padding:13px 14px;border-bottom:1px solid rgba(96,165,250,0.06);font-size:13px;}
+.tbl tr:hover td{background:var(--card2);}
+.tbl tr:last-child td{border-bottom:none;}
+
+/* SPINNER */
+.spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:spin 0.75s linear infinite;}
+
+/* =================== PAGE 1: HOME =================== */
+#page-home{
+  background:
+    radial-gradient(ellipse at 15% 50%,rgba(59,130,246,0.07) 0%,transparent 55%),
+    radial-gradient(ellipse at 85% 15%,rgba(34,211,238,0.05) 0%,transparent 50%),
+    radial-gradient(ellipse at 50% 90%,rgba(167,139,250,0.04) 0%,transparent 50%),
+    var(--bg);
+  align-items:center;justify-content:center;padding:40px 24px;
+}
+.home-wrap{max-width:680px;width:100%;text-align:center;}
+.home-emblem{
+  width:96px;height:96px;margin:0 auto 32px;
+  background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(34,211,238,0.1));
+  border:1px solid var(--border2);border-radius:28px;
+  display:flex;align-items:center;justify-content:center;font-size:44px;
+  animation:float 3.5s ease-in-out infinite;
+  box-shadow:0 0 40px rgba(59,130,246,0.15);
+}
+.home-title{font-family:'Syne',sans-serif;font-size:44px;font-weight:800;line-height:1.12;margin-bottom:14px;background:linear-gradient(135deg,#f1f5f9 40%,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.home-sub{font-size:16px;color:var(--text2);line-height:1.65;margin-bottom:40px;}
+.role-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:32px;}
+.role-card{background:var(--card);border:2px solid var(--border);border-radius:20px;padding:22px 28px;cursor:pointer;transition:all 0.3s;text-align:center;min-width:160px;}
+.role-card:hover,.role-card.sel{border-color:var(--blue);box-shadow:0 0 24px rgba(59,130,246,0.2);transform:translateY(-4px);}
+.role-emoji{font-size:40px;margin-bottom:10px;}
+.role-name{font-size:15px;font-weight:700;font-family:'Syne',sans-serif;}
+.role-hint{font-size:11px;color:var(--text3);margin-top:3px;}
+.login-form{max-width:380px;margin:0 auto;}
+.login-footer{font-size:13px;color:var(--text2);margin-top:18px;}
+.lnk{color:var(--blue2);cursor:pointer;background:none;border:none;font-family:inherit;font-size:inherit;text-decoration:underline;}
+.or-sep{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--text3);font-size:12px;}
+.or-sep::before,.or-sep::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* =================== PAGE 2: REGISTER =================== */
+#page-register{background:var(--bg);align-items:center;justify-content:center;padding:40px 24px;}
+.reg-box{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:36px;max-width:540px;width:100%;animation:fadeUp 0.5s ease;}
+.reg-box h2{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:4px;}
+.reg-box .sub{font-size:14px;color:var(--text2);margin-bottom:26px;}
+
+/* =================== PAGE 3-N: DASHBOARD PAGES =================== */
+.dash-wrap{padding:22px 28px;max-width:1120px;margin:0 auto;width:100%;}
+.welcome-bar{
+  background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(34,211,238,0.07));
+  border:1px solid var(--border2);border-radius:20px;padding:24px 28px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:22px;
+}
+.welcome-bar h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:3px;}
+.welcome-bar p{font-size:14px;color:var(--text2);}
+.dash-2col{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:22px;}
+@media(max-width:860px){.dash-2col{grid-template-columns:1fr;}}
+
+/* =================== PAGE 5: PREDICTION =================== */
+.pred-hero{text-align:center;padding:30px 24px 0;}
+.grade-ring{
+  width:140px;height:140px;border-radius:50%;margin:20px auto;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:54px;font-weight:800;
+  border:4px solid transparent;position:relative;
+}
+.grade-A{background:rgba(74,222,128,0.1);border-color:var(--green);color:var(--green);box-shadow:0 0 40px rgba(74,222,128,0.25),inset 0 0 40px rgba(74,222,128,0.05);}
+.grade-B{background:rgba(96,165,250,0.1);border-color:var(--blue2);color:var(--blue2);box-shadow:0 0 40px rgba(96,165,250,0.25),inset 0 0 40px rgba(96,165,250,0.05);}
+.grade-C{background:rgba(251,191,36,0.1);border-color:var(--amber);color:var(--amber);box-shadow:0 0 40px rgba(251,191,36,0.25),inset 0 0 40px rgba(251,191,36,0.05);}
+.grade-F{background:rgba(248,113,113,0.1);border-color:var(--red);color:var(--red);box-shadow:0 0 40px rgba(248,113,113,0.25),inset 0 0 40px rgba(248,113,113,0.05);}
+.res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:0 24px 0;}
+@media(max-width:540px){.res-grid{grid-template-columns:1fr;}}
+.res-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius2);padding:18px;text-align:center;}
+.res-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;margin:8px 0 4px;}
+.insight-box{margin:18px 24px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+.ins-item{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+.ins-item:last-child{border-bottom:none;padding-bottom:0;}
+.ins-title{font-size:13px;font-weight:600;margin-bottom:3px;}
+.ins-text{font-size:12px;color:var(--text2);line-height:1.55;}
+
+/* =================== PAGE 8: WARNING =================== */
+#page-warning{background:var(--bg);align-items:center;justify-content:center;padding:24px;}
+.warn-box{background:rgba(248,113,113,0.04);border:2px solid rgba(248,113,113,0.25);border-radius:24px;padding:36px;max-width:620px;width:100%;text-align:center;animation:fadeUp 0.5s ease;}
+.warn-ico{font-size:64px;margin-bottom:16px;display:block;animation:pulse 2s infinite;}
+
+/* =================== PAGE 9: CHAT =================== */
+#page-chat{background:var(--bg);}
+.chat-layout{display:flex;flex-direction:column;height:calc(100vh - 62px);}
+.chat-msgs{flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:12px;}
+.msg{display:flex;gap:9px;animation:slideIn 0.3s ease;max-width:78%;}
+.msg.usr{flex-direction:row-reverse;align-self:flex-end;}
+.bubble{padding:11px 15px;border-radius:18px;font-size:13px;line-height:1.6;}
+.msg.ai .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px;}
+.msg.usr .bubble{background:linear-gradient(135deg,#3b82f6,#06b6d4);color:#fff;border-bottom-right-radius:4px;}
+.msg-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.msg.ai .msg-av{background:linear-gradient(135deg,#3b82f6,#22d3ee);}
+.msg.usr .msg-av{background:var(--card2);}
+.chat-sug{display:flex;gap:7px;flex-wrap:wrap;padding:0 22px 10px;}
+.sug-btn{padding:6px 13px;border-radius:50px;background:var(--card);border:1px solid var(--border);color:var(--text2);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+.sug-btn:hover{border-color:var(--blue2);color:var(--text);}
+.chat-bar{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;background:var(--bg);}
+
+/* =================== PAGE 10: ADMIN =================== */
+.adm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+@media(max-width:720px){.adm-stats{grid-template-columns:1fr 1fr;}}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center;}
+.fbtn{padding:7px 16px;border-radius:50px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s;font-weight:500;}
+.fbtn:hover,.fbtn.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+.search-wrap{position:relative;flex:1;max-width:240px;}
+.search-wrap::before{content:'🔍';position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none;}
+.search-input{padding-left:34px;}
+
+/* =================== PAGE 11: PARENT =================== */
+#page-parent{background:var(--bg);}
+
+/* =================== PAGE 12: WHAT-IF =================== */
+.wi-result{
+  background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(34,211,238,0.06));
+  border:1px solid var(--border2);border-radius:20px;padding:28px;text-align:center;margin-top:22px;
+}
+.wi-score{font-family:'Syne',sans-serif;font-size:68px;font-weight:800;color:var(--blue2);line-height:1;}
+.wi-grade{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin:8px 0 6px;}
+.wi-msg{font-size:14px;color:var(--text2);line-height:1.5;}
+
+/* LOADING */
+.loading{display:flex;align-items:center;justify-content:center;gap:12px;padding:50px;flex-direction:column;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* RESPONSIVE NAV */
+@media(max-width:900px){
+  .nav-links{display:none;}
+  .navbar{padding:0 16px;}
+}
+
+/* BACK BTN */
+.back-btn{background:none;border:none;color:var(--text2);cursor:pointer;font-size:13px;margin-bottom:20px;display:flex;align-items:center;gap:6px;font-family:'DM Sans',sans-serif;transition:color 0.2s;}
+.back-btn:hover{color:var(--text);}
+
+/* SECTION TITLE */
+.sec-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:16px;}
+
+/* PLAN ROW */
+.plan-row{background:var(--card2);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.plan-day{font-size:13px;font-weight:600;}
+.plan-tasks{font-size:12px;color:var(--text2);}
+
+/* SUG LIST */
+.sug-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.sug-item:last-child{border-bottom:none;}
+.sug-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.sug-head{font-size:13px;font-weight:600;margin-bottom:3px;}
+.sug-body{font-size:12px;color:var(--text2);line-height:1.55;}
+
+/* TIPS */
+.tip{background:var(--card2);border-radius:10px;padding:12px 14px;margin-bottom:8px;font-size:13px;color:var(--text2);display:flex;gap:10px;align-items:flex-start;}
+</style>
+</head>
+<body>
+
+<!-- ===================== PAGE 1: HOME / LOGIN ===================== -->
+<div id="page-home" class="page active">
+  <div class="home-wrap">
+    <div class="home-emblem anim">🎓</div>
+    <h1 class="home-title anim anim-d1">AI-Driven Student<br>Performance Prediction</h1>
+    <p class="home-sub anim anim-d2">Harness artificial intelligence to predict, analyze, and elevate academic outcomes with real-time personalized insights.</p>
+
+    <div class="role-row anim anim-d3">
+      <div class="role-card sel" id="role-student" onclick="selectRole('student')">
+        <div class="role-emoji">👨‍🎓</div>
+        <div class="role-name">Student</div>
+        <div class="role-hint">View predictions & progress</div>
+      </div>
+      <div class="role-card" id="role-faculty" onclick="selectRole('faculty')">
+        <div class="role-emoji">👩‍🏫</div>
+        <div class="role-name">Faculty / Admin</div>
+        <div class="role-hint">Manage all students</div>
+      </div>
+      <div class="role-card" id="role-parent" onclick="selectRole('parent')">
+        <div class="role-emoji">👨‍👩‍👧</div>
+        <div class="role-name">Parent</div>
+        <div class="role-hint">Track child's performance</div>
+      </div>
+    </div>
+
+    <div class="login-form anim anim-d4">
+      <div class="fg">
+        <div class="label">Email Address</div>
+        <input class="input" type="email" id="l-email" placeholder="Enter your email">
+      </div>
+      <div class="fg">
+        <div class="label">Password</div>
+        <input class="input" type="password" id="l-pass" placeholder="Enter password">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="doLogin()">🔐 &nbsp;Login to Dashboard</button>
+      <div class="login-footer" style="margin-top:14px;">
+        New here? <button class="lnk" onclick="showPage('register')">Create an account</button>
+        &nbsp;·&nbsp;
+        <button class="lnk">Forgot password?</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 2: REGISTER ===================== -->
+<div id="page-register" class="page">
+  <div class="reg-box">
+    <button class="back-btn" onclick="showPage('home')">← Back to Login</button>
+    <h2>Create Account</h2>
+    <p class="sub">Join the AI-powered academic ecosystem</p>
+    <div class="frow">
+      <div class="fg"><div class="label">Full Name</div><input class="input" type="text" placeholder="Arjun Kumar"></div>
+      <div class="fg"><div class="label">Register Number</div><input class="input" placeholder="REG2024001"></div>
+    </div>
+    <div class="frow">
+      <div class="fg">
+        <div class="label">Department</div>
+        <select class="input">
+          <option>Computer Science</option><option>Information Technology</option>
+          <option>Electronics & Comm</option><option>Mechanical</option><option>Civil</option>
+        </select>
+      </div>
+      <div class="fg">
+        <div class="label">Year of Study</div>
+        <select class="input"><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select>
+      </div>
+    </div>
+    <div class="fg"><div class="label">Email Address</div><input class="input" type="email" placeholder="arjun@college.edu"></div>
+    <div class="frow">
+      <div class="fg"><div class="label">Password</div><input class="input" type="password" placeholder="Create password"></div>
+      <div class="fg"><div class="label">Confirm Password</div><input class="input" type="password" placeholder="Confirm password"></div>
+    </div>
+    <div class="fg">
+      <div class="label">Role</div>
+      <select class="input"><option>Student</option><option>Faculty</option><option>Admin</option></select>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="showPage('dashboard')">✨ &nbsp;Create Account</button>
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--text2);">
+      Already registered? <button class="lnk" onclick="showPage('home')">Login here</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 3: STUDENT DASHBOARD ===================== -->
+<div id="page-dashboard" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('dashboard')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link active" onclick="navTo('dashboard',this)">Dashboard</button>
+      <button class="nav-link" onclick="navTo('input',this)">Enter Data</button>
+      <button class="nav-link" onclick="navTo('prediction',this)">Prediction</button>
+      <button class="nav-link" onclick="navTo('analytics',this)">Analytics</button>
+      <button class="nav-link" onclick="navTo('suggestions',this)">Suggestions</button>
+      <button class="nav-link" onclick="navTo('warning',this)">Warning</button>
+      <button class="nav-link" onclick="navTo('chat',this)">AI Chat</button>
+      <button class="nav-link" onclick="navTo('whatif',this)">What-If</button>
+    </div>
+    <div class="nav-right">
+      <div class="avatar avatar-blue">AK</div>
+      <span style="font-size:13px;font-weight:600;">Arjun Kumar</span>
+      <button class="btn btn-secondary btn-sm" onclick="showPage('home')">Logout</button>
+    </div>
+  </nav>
+  <div class="dash-wrap">
+    <div class="welcome-bar anim">
+      <div>
+        <h2>Welcome back, Arjun! 👋</h2>
+        <p>Semester 4 · Computer Science · Academic Year 2024–25</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="showPage('input')">📝 Enter Data</button>
+        <button class="btn btn-secondary btn-sm" onclick="showPage('prediction');triggerPred()">🤖 View Prediction</button>
+      </div>
+    </div>
+
+    <div class="stat-grid anim anim-d1">
+      <div class="stat-card"><div class="stat-ico stat-ico-blue">📅</div><div><div class="stat-val" style="color:var(--blue2)">84%</div><div class="stat-lbl">Attendance</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-green">📈</div><div><div class="stat-val" style="color:var(--green)">76.4</div><div class="stat-lbl">Average Marks</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-amber">📝</div><div><div class="stat-val" style="color:var(--amber)">82%</div><div class="stat-lbl">Assignment Score</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-purple">⭐</div><div><div class="stat-val" style="color:var(--purple)">B+</div><div class="stat-lbl">Predicted Grade</div></div></div>
+    </div>
+
+    <div class="dash-2col anim anim-d2">
+      <div class="card">
+        <div class="sec-title">Subject Performance Overview</div>
+        <div style="position:relative;height:230px;"><canvas id="dashChart"></canvas></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="sec-title">Quick Actions</div>
+        <button class="qbtn" onclick="showPage('input')"><span class="qbtn-ico">📝</span><div><h4>Enter Academic Data</h4><p>Update marks, attendance & study hours</p></div></button>
+        <button class="qbtn" onclick="showPage('prediction');triggerPred()"><span class="qbtn-ico">🤖</span><div><h4>View AI Prediction</h4><p>Get predicted grade & risk level</p></div></button>
+        <button class="qbtn" onclick="showPage('analytics')"><span class="qbtn-ico">📊</span><div><h4>Performance Analytics</h4><p>Charts, trends & comparisons</p></div></button>
+        <button class="qbtn" onclick="showPage('suggestions')"><span class="qbtn-ico">💡</span><div><h4>AI Recommendations</h4><p>Personalized study plan</p></div></button>
+        <button class="qbtn" onclick="showPage('warning')"><span class="qbtn-ico">⚠️</span><div><h4>Early Warning System</h4><p>Check academic risk alerts</p></div></button>
+        <button class="qbtn" onclick="showPage('chat')"><span class="qbtn-ico">💬</span><div><h4>AI Chat Assistant</h4><p>Ask academic questions 24/7</p></div></button>
+      </div>
+    </div>
+
+    <div class="card anim anim-d3">
+      <div class="sec-title" style="margin-bottom:12px;">Recent Activity</div>
+      <table class="tbl">
+        <thead><tr><th>Date</th><th>Activity</th><th>Subject</th><th>Score</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td style="color:var(--text3)">Dec 10, 2024</td><td>Internal Assessment 3</td><td>DBMS</td><td><strong>80/100</strong></td><td><span class="badge badge-green">✓ Submitted</span></td></tr>
+          <tr><td style="color:var(--text3)">Dec 08, 2024</td><td>Assignment 4</td><td>Data Structures</td><td><strong>72/100</strong></td><td><span class="badge badge-green">✓ Submitted</span></td></tr>
+          <tr><td style="color:var(--text3)">Dec 05, 2024</td><td>Internal Assessment 3</td><td>Mathematics</td><td><strong>78/100</strong></td><td><span class="badge badge-green">✓ Submitted</span></td></tr>
+          <tr><td style="color:var(--text3)">Dec 01, 2024</td><td>Assignment 3</td><td>Computer Networks</td><td><strong>—</strong></td><td><span class="badge badge-amber">⏳ Pending</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 4: DATA INPUT ===================== -->
+<div id="page-input" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('dashboard')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="navTo('dashboard',this)">Dashboard</button>
+      <button class="nav-link active" onclick="navTo('input',this)">Enter Data</button>
+      <button class="nav-link" onclick="navTo('prediction',this)">Prediction</button>
+    </div>
+    <div class="nav-right"><div class="avatar avatar-blue">AK</div><span style="font-size:13px;font-weight:600;">Arjun Kumar</span></div>
+  </nav>
+  <div class="ph anim"><h1>📝 Academic Data Input</h1><p>Enter your marks and parameters to generate AI-powered predictions</p></div>
+  <div class="pw" style="max-width:820px;">
+    <div class="card anim anim-d1" style="margin-bottom:18px;">
+      <div class="sec-title">Subject-wise Marks <span style="font-size:12px;font-weight:400;color:var(--text3)">(out of 100)</span></div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;">
+        <div class="fg" style="margin:0;">
+          <div class="label">Mathematics</div>
+          <div class="range-wrap"><input type="range" min="0" max="100" value="78" oninput="rv(this,'rv-math')"><span class="range-val" id="rv-math">78</span></div>
+        </div>
+        <div class="fg" style="margin:0;">
+          <div class="label">Data Structures</div>
+          <div class="range-wrap"><input type="range" min="0" max="100" value="65" oninput="rv(this,'rv-ds')"><span class="range-val" id="rv-ds">65</span></div>
+        </div>
+        <div class="fg" style="margin:0;">
+          <div class="label">Operating Systems</div>
+          <div class="range-wrap"><input type="range" min="0" max="100" value="72" oninput="rv(this,'rv-os')"><span class="range-val" id="rv-os">72</span></div>
+        </div>
+        <div class="fg" style="margin:0;">
+          <div class="label">DBMS</div>
+          <div class="range-wrap"><input type="range" min="0" max="100" value="80" oninput="rv(this,'rv-dbms')"><span class="range-val" id="rv-dbms">80</span></div>
+        </div>
+        <div class="fg" style="margin:0;">
+          <div class="label">Computer Networks</div>
+          <div class="range-wrap"><input type="range" min="0" max="100" value="68" oninput="rv(this,'rv-cn')"><span class="range-val" id="rv-cn">68</span></div>
+        </div>
+        <div class="fg" style="margin:0;">
+          <div class="label">Software Engineering</div>
+          <div class="range-wrap"><input type="range" min="0" max="100" value="75" oninput="rv(this,'rv-se')"><span class="range-val" id="rv-se">75</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card anim anim-d2" style="margin-bottom:18px;">
+      <div class="sec-title">Academic Parameters</div>
+      <div class="frow">
+        <div class="fg">
+          <div class="label">Attendance (%)</div>
+          <div class="range-wrap"><input type="range" min="0" max="100" value="84" oninput="rv(this,'rv-att')"><span class="range-val" id="rv-att">84</span></div>
+        </div>
+        <div class="fg">
+          <div class="label">Assignment Score (%)</div>
+          <div class="range-wrap"><input type="range" min="0" max="100" value="82" oninput="rv(this,'rv-asgn')"><span class="range-val" id="rv-asgn">82</span></div>
+        </div>
+        <div class="fg">
+          <div class="label">Daily Study Hours</div>
+          <div class="range-wrap"><input type="range" min="0" max="14" value="4" oninput="rv(this,'rv-hrs')"><span class="range-val" id="rv-hrs">4</span></div>
+        </div>
+        <div class="fg">
+          <div class="label">Internals Completed</div>
+          <select class="input"><option>All 3 Internals</option><option>2 of 3</option><option>1 of 3</option><option>None</option></select>
+        </div>
+        <div class="fg">
+          <div class="label">Semester</div>
+          <select class="input"><option>Semester 1</option><option>Semester 2</option><option>Semester 3</option><option selected>Semester 4</option><option>Semester 5</option><option>Semester 6</option></select>
+        </div>
+        <div class="fg">
+          <div class="label">Extra Curricular Activities</div>
+          <select class="input"><option>None</option><option>Sports</option><option>Cultural</option><option>Technical Club</option><option>Multiple</option></select>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block anim anim-d3" style="font-size:15px;padding:15px;" onclick="showPage('prediction');triggerPred()">
+      🤖 &nbsp;Generate AI Prediction
+    </button>
+  </div>
+</div>
+
+<!-- ===================== PAGE 5: PREDICTION RESULT ===================== -->
+<div id="page-prediction" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('dashboard')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="navTo('dashboard',this)">Dashboard</button>
+      <button class="nav-link" onclick="navTo('input',this)">Enter Data</button>
+      <button class="nav-link active" onclick="navTo('prediction',this)">Prediction</button>
+      <button class="nav-link" onclick="navTo('analytics',this)">Analytics</button>
+    </div>
+    <div class="nav-right"><div class="avatar avatar-blue">AK</div><span style="font-size:13px;font-weight:600;">Arjun Kumar</span></div>
+  </nav>
+  <div id="pred-load" class="loading"><div class="spinner"></div><div style="color:var(--text2);font-size:14px;">AI is analyzing your academic data…</div></div>
+  <div id="pred-done" style="display:none;padding-bottom:28px;" class="anim">
+    <div class="pred-hero">
+      <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">AI Prediction Result</div>
+      <h1 style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;">Your Academic Performance Forecast</h1>
+      <div class="grade-ring grade-B">B+</div>
+      <p style="font-size:13px;color:var(--text2);">Predicted Grade · Based on AI Model Analysis</p>
+    </div>
+    <div class="res-grid" style="margin-top:20px;">
+      <div class="res-card"><div class="label">Predicted Score</div><div class="res-val" style="color:var(--blue2)">76.4%</div><span class="badge badge-blue">Above Average</span></div>
+      <div class="res-card"><div class="label">Risk Level</div><div class="res-val" style="color:var(--amber)">Medium</div><span class="badge badge-amber">⚠ Needs Attention</span></div>
+      <div class="res-card"><div class="label">AI Confidence</div><div class="res-val" style="color:var(--green)">87%</div><span class="badge badge-green">High</span></div>
+    </div>
+    <div class="insight-box" style="margin-top:18px;">
+      <div class="sec-title">🤖 AI Insights & Recommendations</div>
+      <div class="ins-item"><span style="font-size:22px;">📉</span><div><div class="ins-title">Weak Area — Data Structures</div><div class="ins-text">Your DS score (65) is below the class average (72). Dedicate 2 hrs/day to DS with daily LeetCode practice for measurable improvement.</div></div></div>
+      <div class="ins-item"><span style="font-size:22px;">📅</span><div><div class="ins-title">Attendance is Borderline</div><div class="ins-text">84% attendance is acceptable but increasing to 90%+ typically yields +3–4 marks in internals and can elevate your grade.</div></div></div>
+      <div class="ins-item"><span style="font-size:22px;">🏆</span><div><div class="ins-title">Strength — DBMS (80)</div><div class="ins-text">Excellent performance. Maintain this momentum and leverage DBMS skills in your project work for extra credit.</div></div></div>
+      <div class="ins-item"><span style="font-size:22px;">⏰</span><div><div class="ins-title">Study Hours Optimization</div><div class="ins-text">Currently at 4 hrs/day. Increasing to 5–6 hrs focused on DS and CN can realistically push you from B+ to grade A this semester.</div></div></div>
+    </div>
+    <div style="display:flex;gap:12px;padding:0 24px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="showPage('analytics')">📊 Full Analytics</button>
+      <button class="btn btn-secondary" onclick="showPage('suggestions')">💡 Study Plan</button>
+      <button class="btn btn-secondary" onclick="showPage('whatif')">🔮 What-If Analysis</button>
+      <button class="btn btn-secondary" onclick="showPage('warning')">⚠ Risk Report</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 6: ANALYTICS ===================== -->
+<div id="page-analytics" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('dashboard')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="navTo('dashboard',this)">Dashboard</button>
+      <button class="nav-link active" onclick="navTo('analytics',this)">Analytics</button>
+      <button class="nav-link" onclick="navTo('suggestions',this)">Suggestions</button>
+    </div>
+    <div class="nav-right"><div class="avatar avatar-blue">AK</div><span style="font-size:13px;font-weight:600;">Arjun Kumar</span></div>
+  </nav>
+  <div class="ph anim"><h1>📈 Performance Analytics</h1><p>Visual analysis of your academic performance, trends and comparisons</p></div>
+  <div class="chart-grid">
+    <div class="chart-card anim anim-d1"><div class="chart-title">Marks by Subject (Radar)</div><div style="position:relative;height:220px;"><canvas id="radarChart"></canvas></div></div>
+    <div class="chart-card anim anim-d2"><div class="chart-title">Attendance vs Marks Correlation</div><div style="position:relative;height:220px;"><canvas id="scatterChart"></canvas></div></div>
+    <div class="chart-card anim anim-d3"><div class="chart-title">Semester Trend — Score Over Time</div><div style="position:relative;height:220px;"><canvas id="trendChart"></canvas></div></div>
+    <div class="chart-card anim anim-d4"><div class="chart-title">Class Grade Distribution</div><div style="position:relative;height:220px;"><canvas id="donutChart"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 7: SUGGESTIONS ===================== -->
+<div id="page-suggestions" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('dashboard')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="navTo('dashboard',this)">Dashboard</button>
+      <button class="nav-link active" onclick="navTo('suggestions',this)">Suggestions</button>
+    </div>
+    <div class="nav-right"><div class="avatar avatar-blue">AK</div><span style="font-size:13px;font-weight:600;">Arjun Kumar</span></div>
+  </nav>
+  <div class="ph anim"><h1>💡 AI Study Recommendations</h1><p>Personalized suggestions based on your performance analysis</p></div>
+  <div class="pw">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+      <div class="card anim anim-d1">
+        <div class="sec-title">🔴 Priority Focus Subjects</div>
+        <div class="sug-item">
+          <div class="sug-ico" style="background:rgba(248,113,113,0.12);">📚</div>
+          <div><div class="sug-head">Data Structures — Score: 65 <span class="badge badge-red" style="font-size:10px;">Weak</span></div><div class="sug-body">Study 2 hrs/day. Focus on trees, graphs, dynamic programming. Solve 5 problems daily on LeetCode. Target: reach 75 in next 3 weeks.</div></div>
+        </div>
+        <div class="sug-item">
+          <div class="sug-ico" style="background:rgba(251,191,36,0.12);">🌐</div>
+          <div><div class="sug-head">Computer Networks — Score: 68 <span class="badge badge-amber" style="font-size:10px;">Below Avg</span></div><div class="sug-body">Study 1.5 hrs/day. Focus on TCP/IP, OSI model and routing protocols. Use Cisco Packet Tracer for practice simulations.</div></div>
+        </div>
+        <div class="sug-item">
+          <div class="sug-ico" style="background:rgba(96,165,250,0.12);">⚙️</div>
+          <div><div class="sug-head">Operating Systems — Score: 72 <span class="badge badge-blue" style="font-size:10px;">Average</span></div><div class="sug-body">Study 1 hr/day. Focus on scheduling algorithms and memory management. Practice numerical problems from previous year papers.</div></div>
+        </div>
+      </div>
+      <div class="card anim anim-d2">
+        <div class="sec-title">📅 7-Day Study Plan</div>
+        <div class="plan-row"><span class="plan-day">Monday</span><span class="plan-tasks">Data Structures (2h) + Math (1h)</span></div>
+        <div class="plan-row"><span class="plan-day">Tuesday</span><span class="plan-tasks">CN (1.5h) + DBMS Revision (1h)</span></div>
+        <div class="plan-row"><span class="plan-day">Wednesday</span><span class="plan-tasks">OS (2h) + Pending Assignments</span></div>
+        <div class="plan-row"><span class="plan-day">Thursday</span><span class="plan-tasks">DS Practice Problems (2h) + SE (1h)</span></div>
+        <div class="plan-row"><span class="plan-day">Friday</span><span class="plan-tasks">Mixed Revision — all subjects (3h)</span></div>
+        <div class="plan-row"><span class="plan-day">Saturday</span><span class="plan-tasks">Mock Test (full syllabus)</span></div>
+        <div class="plan-row"><span class="plan-day">Sunday</span><span class="plan-tasks">Review mistakes + rest (1.5h)</span></div>
+      </div>
+      <div class="card anim anim-d3">
+        <div class="sec-title">💡 AI Quick Tips</div>
+        <div class="tip"><span>📅</span> Improve attendance to ≥90% — directly impacts internal marks and final eligibility.</div>
+        <div class="tip"><span>📝</span> Submit all pending assignments before the deadline — they contribute 20% to finals.</div>
+        <div class="tip"><span>⏰</span> Study during peak focus hours (6–9 AM or 8–10 PM) for maximum retention.</div>
+        <div class="tip"><span>🎯</span> Attend extra classes for Data Structures — AI model strongly recommends this.</div>
+        <div class="tip"><span>🔄</span> Form a study group for CN — peer learning boosts scores by 12–15% on average.</div>
+        <div class="tip"><span>🧘</span> Take 5-minute breaks every 45 minutes to maintain focus and prevent burnout.</div>
+      </div>
+      <div class="card anim anim-d4">
+        <div class="sec-title">🏆 Strong Subjects — Maintain</div>
+        <div class="sug-item">
+          <div class="sug-ico" style="background:rgba(74,222,128,0.12);">🗄️</div>
+          <div><div class="sug-head">DBMS — Score: 80 <span class="badge badge-green" style="font-size:10px;">Strong</span></div><div class="sug-body">Keep the momentum. 45 min/day revision before exams. Strong foundation in SQL will help placement prep too.</div></div>
+        </div>
+        <div class="sug-item">
+          <div class="sug-ico" style="background:rgba(74,222,128,0.12);">📐</div>
+          <div><div class="sug-head">Mathematics — Score: 78 <span class="badge badge-blue" style="font-size:10px;">Good</span></div><div class="sug-body">Focus on numerical problem sections. Aim for 85+ to push overall semester average significantly higher.</div></div>
+        </div>
+        <div class="sug-item">
+          <div class="sug-ico" style="background:rgba(96,165,250,0.12);">🛠️</div>
+          <div><div class="sug-head">Software Engineering — Score: 75 <span class="badge badge-blue" style="font-size:10px;">Average</span></div><div class="sug-body">Very scoring subject. Focus on SDLC models and case study questions. Can easily reach 85+ with preparation.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 8: EARLY WARNING ===================== -->
+<div id="page-warning" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('dashboard')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="navTo('dashboard',this)">Dashboard</button>
+      <button class="nav-link active" onclick="navTo('warning',this)">Warning</button>
+    </div>
+    <div class="nav-right"><div class="avatar avatar-blue">AK</div><span style="font-size:13px;font-weight:600;">Arjun Kumar</span></div>
+  </nav>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;">
+    <div class="warn-box">
+      <span class="warn-ico">⚠️</span>
+      <h2 style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--amber);margin-bottom:10px;">Academic Risk Detected</h2>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:24px;line-height:1.6;">Based on your current performance, the AI system has flagged you at <strong style="color:var(--amber);">Medium Risk</strong> of not meeting academic requirements for this semester.</p>
+      <div style="text-align:left;margin-bottom:24px;">
+        <div class="alert alert-danger">❗ Data Structures (65) is below the safe threshold of 70 marks</div>
+        <div class="alert alert-warn">⚠ Attendance at 84% — minimum required 75%, recommended 90%+</div>
+        <div class="alert alert-warn">⚠ Assignment completion 82% — one assignment still pending</div>
+        <div class="alert alert-info">ℹ If current trend continues, grade may drop to B in 2 subjects</div>
+      </div>
+      <div style="background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.15);border-radius:12px;padding:18px;text-align:left;margin-bottom:22px;">
+        <div style="font-size:14px;font-weight:700;color:var(--red);margin-bottom:10px;">🚨 Immediate Actions Required</div>
+        <div style="font-size:13px;color:var(--text2);line-height:2;">
+          ✅ Attend all remaining DS and CN classes this semester<br>
+          ✅ Submit the pending CN assignment by this Friday<br>
+          ✅ Visit faculty during office hours for DS doubt clearing<br>
+          ✅ Join the DS study group (meets every Tuesday 5 PM)<br>
+          ✅ Attempt all internal assessments — no absenteeism allowed
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="showPage('suggestions')">💡 Get Help Plan</button>
+        <button class="btn btn-secondary" onclick="showPage('chat')">💬 Ask AI Assistant</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 9: AI CHAT ===================== -->
+<div id="page-chat" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('dashboard')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="navTo('dashboard',this)">Dashboard</button>
+      <button class="nav-link active" onclick="navTo('chat',this)">AI Chat</button>
+    </div>
+    <div class="nav-right"><div class="avatar avatar-blue">AK</div><span style="font-size:13px;font-weight:600;">Arjun Kumar</span></div>
+  </nav>
+  <div class="chat-layout">
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="msg ai">
+        <div class="msg-av">🤖</div>
+        <div class="bubble">Hi Arjun! I'm your AI Academic Assistant. I've analyzed your performance data — you're at B+ with medium risk. Data Structures needs the most attention. What would you like to know? I can help with study strategies, grade predictions, or subject-specific advice.</div>
+      </div>
+    </div>
+    <div class="chat-sug">
+      <button class="sug-btn" onclick="doChat('How can I improve my Data Structures marks?')">Improve DS marks</button>
+      <button class="sug-btn" onclick="doChat('Why is my overall score low?')">Why score is low?</button>
+      <button class="sug-btn" onclick="doChat('What grade can I achieve this semester?')">Achievable grade?</button>
+      <button class="sug-btn" onclick="doChat('Give me a 2-week intensive study plan')">2-week study plan</button>
+      <button class="sug-btn" onclick="doChat('How does attendance affect my grade?')">Attendance impact</button>
+      <button class="sug-btn" onclick="doChat('Which subjects should I prioritize?')">Subject priority</button>
+    </div>
+    <div class="chat-bar">
+      <input class="input" id="chatIn" placeholder="Ask anything about your academics…" onkeypress="if(event.key==='Enter')doChat()">
+      <button class="btn btn-primary" onclick="doChat()">Send →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 10: ADMIN DASHBOARD ===================== -->
+<div id="page-admin" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('admin')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link active" onclick="navTo('admin',this)">Admin Dashboard</button>
+    </div>
+    <div class="nav-right">
+      <div class="avatar avatar-purple">RD</div>
+      <span style="font-size:13px;font-weight:600;">Dr. Ravi</span>
+      <button class="btn btn-secondary btn-sm" onclick="showPage('home')">Logout</button>
+    </div>
+  </nav>
+  <div class="dash-wrap">
+    <div class="welcome-bar anim" style="background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(236,72,153,0.06));">
+      <div><h2>Admin Control Panel 🎛️</h2><p>CS Department · Semester 4 · December 2024</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm">+ Add Student</button>
+        <button class="btn btn-secondary btn-sm">📥 Export Report</button>
+      </div>
+    </div>
+
+    <div class="adm-stats anim anim-d1">
+      <div class="stat-card"><div class="stat-ico stat-ico-blue">👥</div><div><div class="stat-val" style="color:var(--blue2)">248</div><div class="stat-lbl">Total Students</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-green">🏆</div><div><div class="stat-val" style="color:var(--green)">64</div><div class="stat-lbl">Top Performers</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-amber">⚠️</div><div><div class="stat-val" style="color:var(--amber)">31</div><div class="stat-lbl">At-Risk Students</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-purple">📊</div><div><div class="stat-val" style="color:var(--purple)">72.6</div><div class="stat-lbl">Dept Avg Score</div></div></div>
+    </div>
+
+    <div class="filter-row anim anim-d2">
+      <button class="fbtn active" onclick="filterStud('all',this)">All Students</button>
+      <button class="fbtn" onclick="filterStud('top',this)">🏆 Top Performers</button>
+      <button class="fbtn" onclick="filterStud('risk',this)">⚠ At Risk</button>
+      <button class="fbtn" onclick="filterStud('fail',this)">❌ Failing</button>
+      <div class="search-wrap"><input class="input search-input" type="text" placeholder="Search students…" oninput="searchStudents(this.value)"></div>
+    </div>
+
+    <div class="card anim anim-d3" style="overflow-x:auto;">
+      <table class="tbl" id="studTable">
+        <thead>
+          <tr>
+            <th>Student</th><th>Reg No.</th><th>Dept</th><th>Avg Score</th><th>Attendance</th><th>Pred. Grade</th><th>Risk</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card anim anim-d4" style="margin-top:18px;">
+      <div class="sec-title" style="margin-bottom:14px;">Department Performance Chart</div>
+      <div style="position:relative;height:200px;"><canvas id="adminChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 11: PARENT DASHBOARD ===================== -->
+<div id="page-parent" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('parent')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link active" onclick="navTo('parent',this)">Parent Portal</button>
+    </div>
+    <div class="nav-right">
+      <div class="avatar avatar-green">PK</div>
+      <span style="font-size:13px;font-weight:600;">Parent — Kumar</span>
+      <button class="btn btn-secondary btn-sm" onclick="showPage('home')">Logout</button>
+    </div>
+  </nav>
+  <div class="dash-wrap">
+    <div class="welcome-bar anim" style="background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(6,182,212,0.07));">
+      <div>
+        <h2>Parent Dashboard 👨‍👩‍👧</h2>
+        <p>Monitoring: <strong>Arjun Kumar</strong> · Semester 4 · Computer Science</p>
+      </div>
+      <span class="badge badge-amber" style="font-size:12px;">⚠ Medium Risk</span>
+    </div>
+
+    <div class="stat-grid anim anim-d1">
+      <div class="stat-card"><div class="stat-ico stat-ico-blue">📅</div><div><div class="stat-val" style="color:var(--blue2)">84%</div><div class="stat-lbl">Attendance</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-green">📈</div><div><div class="stat-val" style="color:var(--green)">76.4</div><div class="stat-lbl">Average Marks</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-amber">📝</div><div><div class="stat-val" style="color:var(--amber)">82%</div><div class="stat-lbl">Assignment Completion</div></div></div>
+      <div class="stat-card"><div class="stat-ico stat-ico-purple">⭐</div><div><div class="stat-val" style="color:var(--purple)">B+</div><div class="stat-lbl">Predicted Grade</div></div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:3fr 2fr;gap:18px;" class="anim anim-d2">
+      <div class="card">
+        <div class="sec-title">Subject Performance Overview</div>
+        <div style="position:relative;height:210px;"><canvas id="parentChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="sec-title">🔔 Recent Alerts</div>
+        <div class="alert alert-warn">⚠ DS score (65) below class average — needs attention</div>
+        <div class="alert alert-info">📅 Attendance dropped 3% this month — currently 84%</div>
+        <div class="alert alert-success">✅ DBMS internal score improved by 8 points</div>
+        <div class="alert alert-warn">📝 CN assignment still pending this week</div>
+        <div style="margin-top:14px;">
+          <button class="btn btn-primary btn-sm" onclick="showPage('warning')">View Risk Report</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card anim anim-d3" style="margin-top:18px;">
+      <div class="sec-title">Monthly Attendance Trend</div>
+      <div style="position:relative;height:160px;"><canvas id="parentTrend"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 12: WHAT-IF ANALYSIS ===================== -->
+<div id="page-whatif" class="page">
+  <nav class="navbar">
+    <span class="nav-logo" onclick="showPage('dashboard')">📊 AcadeAI</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="navTo('dashboard',this)">Dashboard</button>
+      <button class="nav-link active" onclick="navTo('whatif',this)">What-If</button>
+    </div>
+    <div class="nav-right"><div class="avatar avatar-blue">AK</div><span style="font-size:13px;font-weight:600;">Arjun Kumar</span></div>
+  </nav>
+  <div class="ph anim"><h1>🔮 What-If Analysis</h1><p>Simulate how improving your effort parameters impacts your predicted final score</p></div>
+  <div class="pw" style="max-width:700px;">
+    <div class="card anim anim-d1" style="margin-bottom:18px;">
+      <div class="sec-title">Adjust Parameters</div>
+      <div class="fg">
+        <div class="label">Daily Study Hours &nbsp; <strong style="color:var(--blue2)" id="wi-h-lbl">4 hrs</strong></div>
+        <div class="range-wrap"><input type="range" min="1" max="14" value="4" oninput="calcWI()" id="wi-h"><span class="range-val" id="wi-h-v">4</span></div>
+      </div>
+      <div class="fg">
+        <div class="label">Attendance % &nbsp; <strong style="color:var(--blue2)" id="wi-a-lbl">84%</strong></div>
+        <div class="range-wrap"><input type="range" min="50" max="100" value="84" oninput="calcWI()" id="wi-a"><span class="range-val" id="wi-a-v">84</span></div>
+      </div>
+      <div class="fg">
+        <div class="label">Assignment Completion % &nbsp; <strong style="color:var(--blue2)" id="wi-as-lbl">82%</strong></div>
+        <div class="range-wrap"><input type="range" min="0" max="100" value="82" oninput="calcWI()" id="wi-as"><span class="range-val" id="wi-as-v">82</span></div>
+      </div>
+      <div class="fg" style="margin-bottom:0;">
+        <div class="label">DS Extra Practice (hrs/day) &nbsp; <strong style="color:var(--blue2)" id="wi-ds-lbl">0 hrs</strong></div>
+        <div class="range-wrap"><input type="range" min="0" max="4" value="0" oninput="calcWI()" id="wi-ds"><span class="range-val" id="wi-ds-v">0</span></div>
+      </div>
+    </div>
+    <div class="wi-result anim anim-d2">
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">Projected Score</div>
+      <div class="wi-score" id="wi-score">76.4%</div>
+      <div class="wi-grade" id="wi-grade">Predicted Grade: B+</div>
+      <div class="wi-msg" id="wi-msg">👉 Increase study hours and attendance to unlock grade A.</div>
+      <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="showPage('input')">Update My Data</button>
+        <button class="btn btn-secondary btn-sm" onclick="showPage('suggestions')">Get Study Plan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== JAVASCRIPT ===================== -->
+<script>
+// ─── STATE ────────────────────────────────────────────────
+var role = 'student';
+var charts = {};
+
+// ─── NAVIGATION ───────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  var el = document.getElementById('page-'+id);
+  if (el) { el.classList.add('active'); window.scrollTo(0,0); }
+  if (id==='dashboard') setTimeout(initDashChart, 80);
+  if (id==='analytics') setTimeout(initAnalyticsCharts, 80);
+  if (id==='admin') setTimeout(function(){initAdminTable();initAdminChart();}, 80);
+  if (id==='parent') setTimeout(initParentCharts, 80);
+}
+
+function navTo(id, btn) {
+  showPage(id);
+  var links = btn.closest('.nav-links');
+  if (links) links.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── ROLE SELECTION ───────────────────────────────────────
+function selectRole(r) {
+  role = r;
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('sel'));
+  document.getElementById('role-'+r).classList.add('sel');
+}
+
+function doLogin() {
+  if (role==='faculty') showPage('admin');
+  else if (role==='parent') showPage('parent');
+  else showPage('dashboard');
+}
+
+// ─── RANGE VALUE ──────────────────────────────────────────
+function rv(el, id) {
+  document.getElementById(id).textContent = el.value;
+}
+
+// ─── PREDICTION ───────────────────────────────────────────
+function triggerPred() {
+  document.getElementById('pred-load').style.display = 'flex';
+  document.getElementById('pred-done').style.display = 'none';
+  setTimeout(function(){
+    document.getElementById('pred-load').style.display = 'none';
+    document.getElementById('pred-done').style.display = 'block';
+  }, 1800);
+}
+
+// ─── WHAT-IF ──────────────────────────────────────────────
+function calcWI() {
+  var h = +document.getElementById('wi-h').value;
+  var a = +document.getElementById('wi-a').value;
+  var as_ = +document.getElementById('wi-as').value;
+  var ds = +document.getElementById('wi-ds').value;
+  document.getElementById('wi-h-v').textContent = h;
+  document.getElementById('wi-a-v').textContent = a;
+  document.getElementById('wi-as-v').textContent = as_;
+  document.getElementById('wi-ds-v').textContent = ds;
+  document.getElementById('wi-h-lbl').textContent = h+' hrs';
+  document.getElementById('wi-a-lbl').textContent = a+'%';
+  document.getElementById('wi-as-lbl').textContent = as_+'%';
+  document.getElementById('wi-ds-lbl').textContent = ds+' hrs';
+
+  var base = 65 + (h-4)*2.2 + (a-84)*0.32 + (as_-82)*0.18 + ds*3.2;
+  base = Math.max(35, Math.min(99, base));
+  var score = base.toFixed(1);
+
+  var grade, msg, color;
+  if (base>=90){grade='A+';msg='🌟 Outstanding! You are projected to achieve the highest grade!';color='var(--green)';}
+  else if (base>=80){grade='A';msg='🏆 Excellent! Great improvement — keep this momentum going!';color='var(--green)';}
+  else if (base>=70){grade='B+';msg='👍 Good progress! A few more tweaks can push you to grade A.';color='var(--blue2)';}
+  else if (base>=60){grade='B';msg='📈 Average. Increasing study hours significantly will help.';color='var(--blue2)';}
+  else if (base>=50){grade='C';msg='⚠ Borderline. Improve attendance and complete all assignments.';color='var(--amber)';}
+  else{grade='F';msg='❗ At serious risk. Immediate drastic action is required.';color='var(--red)';}
+
+  document.getElementById('wi-score').textContent = score+'%';
+  document.getElementById('wi-score').style.color = color;
+  document.getElementById('wi-grade').textContent = 'Predicted Grade: '+grade;
+  document.getElementById('wi-msg').textContent = '👉 '+msg;
+}
+
+// ─── CHAT ─────────────────────────────────────────────────
+var responses = {
+  'data structures':'Based on your DS score of 65, here is my action plan:\n• Practice 5 problems daily on LeetCode (easy→medium)\n• Focus on Trees, Graphs and Dynamic Programming first\n• Watch NPTEL DSA lectures on YouTube (free & excellent)\n• Join the Thursday DS study group on campus\n• With 2 hrs daily focused practice, you can realistically reach 75+ in 3 weeks.',
+  'score low':'Your average (76.4) is dragged down by DS (65) and CN (68). These two together account for ~33% of your overall score. Improving each by just 8–10 marks can push your average to 82+. Attendance (84%) is also slightly borderline — maintaining 90%+ adds internal marks.',
+  'grade':'Based on current data, you are projected at B+ this semester. With focused effort on DS and CN (target: +10 marks each), and attendance at 90%+, grade A is realistically achievable. The critical window is the next 3 weeks before end-semester exams.',
+  'study plan':'Here is your AI-optimized 2-week intensive plan:\nWeek 1: DS fundamentals 2h daily (trees, sorting, DP). Solve 35 problems total.\nWeek 2: CN protocols + OS scheduling. Revise all assignments.\nDaily constant: 30 min Math + 30 min SE theory reading.\nTarget: DS from 65 → 75, CN from 68 → 74. That alone adds 5 marks to your average.',
+  'attendance':'Attendance has a strong statistical correlation (r=0.72) with final score in your department. Each 5% increase in attendance → approximately +3 marks on average. Going 84% → 90% could add 3–4 marks to your total. Crucially, never miss DS or CN classes — your weakest subjects need maximum class exposure.',
+  'priority':'Based on your data, priority order should be:\n1. Data Structures (65) — highest impact, most urgent\n2. Computer Networks (68) — second weakest\n3. Operating Systems (72) — just below average\n4. SE (75) — maintain, very scoring in exam\n5. Math (78) — target 85+ for GPA boost\n6. DBMS (80) — your strength, just maintain.',
+  'default':'That is a great question! Based on your performance profile, I recommend focusing on DS and CN as your top priorities. Your DBMS strength (80) shows you have the capability for excellence — apply that same dedication to your weaker subjects. Would you like specific tips on any subject, study technique, or time management strategy?'
+};
+
+function doChat(msg) {
+  var inp = document.getElementById('chatIn');
+  var m = msg || inp.value.trim();
+  if (!m) return;
+  var box = document.getElementById('chatMsgs');
+  box.innerHTML += '<div class="msg usr"><div class="msg-av">😊</div><div class="bubble">'+m+'</div></div>';
+  inp.value = '';
+  box.scrollTop = 99999;
+  var tid = 'typ'+Date.now();
+  box.innerHTML += '<div class="msg ai" id="'+tid+'"><div class="msg-av">🤖</div><div class="bubble" style="color:var(--text3);">🤔 Analyzing your data…</div></div>';
+  box.scrollTop = 99999;
+  setTimeout(function(){
+    var lower = m.toLowerCase();
+    var reply = responses.default;
+    for (var k in responses) {
+      if (lower.includes(k)) { reply = responses[k]; break; }
+    }
+    var el = document.getElementById(tid);
+    if (el) el.outerHTML = '<div class="msg ai"><div class="msg-av">🤖</div><div class="bubble">'+reply.replace(/\n/g,'<br>')+'</div></div>';
+    box.scrollTop = 99999;
+  }, 1100);
+}
+
+// ─── ADMIN TABLE ──────────────────────────────────────────
+var students = [
+  {n:'Arjun Kumar',reg:'CS2024001',dept:'CSE',sc:76.4,att:84,gr:'B+',risk:'medium'},
+  {n:'Priya Sharma',reg:'CS2024002',dept:'CSE',sc:91.2,att:96,gr:'A+',risk:'low'},
+  {n:'Rahul Verma',reg:'CS2024003',dept:'IT',sc:58.7,att:72,gr:'C',risk:'high'},
+  {n:'Sneha Patel',reg:'CS2024004',dept:'CSE',sc:84.1,att:91,gr:'A',risk:'low'},
+  {n:'Kiran Das',reg:'CS2024005',dept:'ECE',sc:45.3,att:61,gr:'F',risk:'high'},
+  {n:'Ananya Iyer',reg:'CS2024006',dept:'IT',sc:79.8,att:88,gr:'B+',risk:'low'},
+  {n:'Vikram Singh',reg:'CS2024007',dept:'CSE',sc:66.2,att:79,gr:'B',risk:'medium'},
+  {n:'Meena Raj',reg:'CS2024008',dept:'CSE',sc:93.5,att:98,gr:'A+',risk:'low'},
+  {n:'Dinesh Kumar',reg:'CS2024009',dept:'IT',sc:52.1,att:68,gr:'D',risk:'high'},
+  {n:'Kavya Nair',reg:'CS2024010',dept:'ECE',sc:88.4,att:94,gr:'A',risk:'low'},
+];
+var filtered = students.slice();
+
+function initAdminTable(){ filtered = students.slice(); renderTable(); }
+
+function filterStud(type, btn) {
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if (type==='all') filtered = students.slice();
+  else if (type==='top') filtered = students.filter(s=>s.sc>=80);
+  else if (type==='risk') filtered = students.filter(s=>s.risk==='medium'||s.risk==='high');
+  else if (type==='fail') filtered = students.filter(s=>s.sc<50);
+  renderTable();
+}
+
+function searchStudents(q) {
+  q = q.toLowerCase();
+  filtered = students.filter(s=>s.n.toLowerCase().includes(q)||s.reg.toLowerCase().includes(q));
+  renderTable();
+}
+
+function renderTable() {
+  var rc = {low:'green',medium:'amber',high:'red'};
+  var ri = {low:'✅',medium:'⚠',high:'❗'};
+  var body = document.getElementById('studBody');
+  if (!body) return;
+  body.innerHTML = filtered.map(function(s){
+    var pct = s.sc;
+    var bc = pct>=80?'#4ade80':pct>=60?'#60a5fa':'#f87171';
+    return '<tr>'+
+      '<td style="font-weight:600;">'+s.n+'</td>'+
+      '<td style="color:var(--text3);font-size:12px;">'+s.reg+'</td>'+
+      '<td>'+s.dept+'</td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px;"><div class="pbar" style="width:72px;"><div class="pfill" style="width:'+pct+'%;background:'+bc+';"></div></div><span style="font-size:12px;">'+s.sc+'%</span></div></td>'+
+      '<td>'+s.att+'%</td>'+
+      '<td><span class="badge badge-blue">'+s.gr+'</span></td>'+
+      '<td><span class="badge badge-'+rc[s.risk]+'">'+ri[s.risk]+' '+s.risk.charAt(0).toUpperCase()+s.risk.slice(1)+'</span></td>'+
+      '<td><button class="btn btn-secondary btn-xs" onclick="showPage(\'prediction\');triggerPred()">View</button> <button class="btn btn-danger btn-xs">Remove</button></td>'+
+    '</tr>';
+  }).join('');
+}
+
+// ─── CHART HELPERS ────────────────────────────────────────
+var CC = {
+  grid:'rgba(96,165,250,0.07)',
+  tick:'#475569',
+  leg:{color:'#94a3b8',font:{family:"'DM Sans', sans-serif",size:11}},
+  blue:'rgba(96,165,250,',
+  green:'rgba(74,222,128,',
+  amber:'rgba(251,191,36,',
+  red:'rgba(248,113,113,',
+  cyan:'rgba(34,211,238,',
+  purple:'rgba(167,139,250,'
+};
+function gridScale(min,max){return{x:{grid:{color:CC.grid},ticks:{color:CC.tick,font:{size:11}}},y:{grid:{color:CC.grid},ticks:{color:CC.tick,font:{size:11}},min:min,max:max}};}
+function legOpts(){return{display:true,labels:CC.leg};}
+function killChart(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+
+// Dashboard bar chart
+function initDashChart(){
+  killChart('dc');
+  var c=document.getElementById('dashChart'); if(!c)return;
+  charts.dc=new Chart(c,{
+    type:'bar',
+    data:{
+      labels:['Math','DS','OS','DBMS','CN','SE'],
+      datasets:[
+        {label:'Your Score',data:[78,65,72,80,68,75],backgroundColor:[CC.blue+'0.75)',CC.red+'0.75)',CC.blue+'0.75)',CC.green+'0.75)',CC.amber+'0.75)',CC.blue+'0.75)'],borderRadius:8,borderSkipped:false},
+        {label:'Class Avg',data:[74,72,70,76,71,73],backgroundColor:'rgba(100,116,139,0.28)',borderRadius:8,borderSkipped:false}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:legOpts()},scales:gridScale(40,100)}
+  });
+}
+
+// Analytics charts
+function initAnalyticsCharts(){
+  killChart('rc');killChart('sc');killChart('tc');killChart('dc2');
+  var rEl=document.getElementById('radarChart');
+  if(rEl) charts.rc=new Chart(rEl,{
+    type:'radar',
+    data:{
+      labels:['Math','DS','OS','DBMS','CN','SE'],
+      datasets:[
+        {label:'Your Score',data:[78,65,72,80,68,75],backgroundColor:CC.blue+'0.15)',borderColor:'#60a5fa',pointBackgroundColor:'#60a5fa',pointRadius:4},
+        {label:'Class Avg',data:[74,72,70,76,71,73],backgroundColor:CC.purple+'0.1)',borderColor:'#a78bfa',pointBackgroundColor:'#a78bfa',pointRadius:4,borderDash:[5,5]}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:legOpts()},scales:{r:{grid:{color:CC.grid},ticks:{color:CC.tick,backdropColor:'transparent',font:{size:10}},pointLabels:{color:'#94a3b8',font:{size:11}},min:40,max:100}}}
+  });
+
+  var sEl=document.getElementById('scatterChart');
+  if(sEl) charts.sc=new Chart(sEl,{
+    type:'scatter',
+    data:{datasets:[{label:'Students',data:[{x:84,y:76},{x:91,y:85},{x:72,y:62},{x:96,y:92},{x:61,y:48},{x:88,y:80},{x:79,y:67},{x:98,y:94},{x:68,y:52},{x:94,y:89}],backgroundColor:CC.cyan+'0.7)',pointRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:legOpts()},scales:{x:{title:{display:true,text:'Attendance %',color:'#475569'},grid:{color:CC.grid},ticks:{color:CC.tick}},y:{title:{display:true,text:'Score %',color:'#475569'},grid:{color:CC.grid},ticks:{color:CC.tick}}}}
+  });
+
+  var tEl=document.getElementById('trendChart');
+  if(tEl) charts.tc=new Chart(tEl,{
+    type:'line',
+    data:{
+      labels:['Sem 1','Sem 2','Sem 3','Sem 4','Sem 5 (Pred)'],
+      datasets:[
+        {label:'Your Score',data:[68,71,73,76,80],borderColor:'#22d3ee',backgroundColor:CC.cyan+'0.1)',tension:0.4,pointRadius:5,fill:true},
+        {label:'Class Avg',data:[70,70,71,72,73],borderColor:'#a78bfa',backgroundColor:CC.purple+'0.06)',tension:0.4,pointRadius:4,borderDash:[5,5],fill:true}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:legOpts()},scales:gridScale(50,100)}
+  });
+
+  var dEl=document.getElementById('donutChart');
+  if(dEl) charts.dc2=new Chart(dEl,{
+    type:'doughnut',
+    data:{labels:['A+ / A','B+ / B','C / D','F'],datasets:[{data:[26,38,24,12],backgroundColor:[CC.green+'0.8)',CC.blue+'0.8)',CC.amber+'0.8)',CC.red+'0.8)'],borderWidth:2,borderColor:'#07090f'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{family:"'DM Sans',sans-serif",size:11},boxWidth:12,padding:10}}}}
+  });
+}
+
+// Admin chart
+function initAdminChart(){
+  killChart('ac');
+  var el=document.getElementById('adminChart'); if(!el)return;
+  charts.ac=new Chart(el,{
+    type:'bar',
+    data:{
+      labels:['Below 50','50-60','60-70','70-80','80-90','90-100'],
+      datasets:[{label:'Number of Students',data:[4,12,38,82,76,36],backgroundColor:[CC.red+'0.7)',CC.amber+'0.7)',CC.amber+'0.5)',CC.blue+'0.7)',CC.green+'0.7)',CC.cyan+'0.8)'],borderRadius:8,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:legOpts()},scales:gridScale(0,90)}
+  });
+}
+
+// Parent charts
+function initParentCharts(){
+  killChart('pc');killChart('pt');
+  var el=document.getElementById('parentChart'); if(!el)return;
+  charts.pc=new Chart(el,{
+    type:'bar',
+    data:{
+      labels:['Math','DS','OS','DBMS','CN','SE'],
+      datasets:[{label:"Arjun's Score",data:[78,65,72,80,68,75],backgroundColor:[CC.blue+'0.7)',CC.red+'0.7)',CC.blue+'0.7)',CC.green+'0.7)',CC.amber+'0.7)',CC.blue+'0.7)'],borderRadius:8,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:legOpts()},scales:gridScale(40,100)}
+  });
+
+  var el2=document.getElementById('parentTrend'); if(!el2)return;
+  charts.pt=new Chart(el2,{
+    type:'line',
+    data:{
+      labels:['Jul','Aug','Sep','Oct','Nov','Dec'],
+      datasets:[{label:'Attendance %',data:[90,88,86,85,84,84],borderColor:'#22d3ee',backgroundColor:CC.cyan+'0.1)',tension:0.4,pointRadius:4,fill:true}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:legOpts()},scales:gridScale(70,100)}
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+setTimeout(initDashChart, 300);
+</script>
+</body>
+</html>
